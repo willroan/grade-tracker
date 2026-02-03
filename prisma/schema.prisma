@@ -1,0 +1,65 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String      @id @default(cuid())
+  email        String      @unique
+  passwordHash String
+  createdAt    DateTime    @default(now())
+  subjects     Subject[]
+  categories   Category[]
+  resetTokens  ResetToken[]
+}
+
+model Subject {
+  id         String     @id @default(cuid())
+  name       String
+  gradingMode GradingMode @default(WEIGHTED)
+  createdAt  DateTime   @default(now())
+  userId     String
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  categories Category[]
+}
+
+enum GradingMode {
+  WEIGHTED
+  POINTS
+}
+
+model Category {
+  id         String       @id @default(cuid())
+  name       String
+  weight     Float
+  createdAt  DateTime     @default(now())
+  userId     String
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subjectId  String?
+  subject    Subject?     @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  assignments Assignment[]
+}
+
+model Assignment {
+  id         String    @id @default(cuid())
+  name       String
+  score      Float
+  outOf      Float
+  date       DateTime?
+  createdAt  DateTime  @default(now())
+  categoryId String
+  category   Category  @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+}
+
+model ResetToken {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
